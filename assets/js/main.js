@@ -446,3 +446,136 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   })();
 
+  // ---- Guilloche Iridescent Holographic Foil (Tilt & Mouse Reactive) ----
+  (() => {
+    const LERP = 0.12;
+    let currentX = 50;
+    let currentY = 50;
+    let currentAngle = 135;
+    let targetX = 50;
+    let targetY = 50;
+    let targetAngle = 135;
+    let rafId = null;
+    let isInteractive = false;
+    let lastOrientationTs = 0;
+    let permissionRequested = false;
+
+    const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+    function applyHoloStyles() {
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--holo-x', currentX.toFixed(2) + '%');
+      rootStyle.setProperty('--holo-y', currentY.toFixed(2) + '%');
+      rootStyle.setProperty('--holo-angle', currentAngle.toFixed(2) + 'deg');
+    }
+
+    function tick() {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
+
+      const dx = targetX - currentX;
+      const dy = targetY - currentY;
+      const da = targetAngle - currentAngle;
+
+      currentX += dx * LERP;
+      currentY += dy * LERP;
+      currentAngle += da * LERP;
+
+      applyHoloStyles();
+
+      if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05 || Math.abs(da) > 0.05) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        currentX = targetX;
+        currentY = targetY;
+        currentAngle = targetAngle;
+        applyHoloStyles();
+        rafId = null;
+      }
+    }
+
+    function scheduleTick() {
+      if (!document.hidden && rafId === null) {
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function activateInteractive() {
+      if (!isInteractive) {
+        isInteractive = true;
+        document.documentElement.classList.add('holo-reactive');
+      }
+      scheduleTick();
+    }
+
+    function handleMouseMove(e) {
+      if (Date.now() - lastOrientationTs < 1500) return;
+      const vw = window.innerWidth || 1;
+      const vh = window.innerHeight || 1;
+      const nx = (e.clientX / vw) * 2 - 1;
+      const ny = (e.clientY / vh) * 2 - 1;
+
+      targetX = 50 + clamp(nx, -1, 1) * 42;
+      targetY = 50 + clamp(ny, -1, 1) * 42;
+      targetAngle = 135 + clamp(nx, -1, 1) * 35 - clamp(ny, -1, 1) * 25;
+      activateInteractive();
+    }
+
+    function handleOrientation(e) {
+      if (e.gamma === null && e.beta === null) return;
+      lastOrientationTs = Date.now();
+      const gamma = clamp(e.gamma ?? 0, -45, 45);
+      const beta = clamp((e.beta ?? 35) - 35, -45, 45);
+
+      targetX = 50 + (gamma / 45) * 45;
+      targetY = 50 + (beta / 45) * 45;
+      targetAngle = 135 + gamma * 1.4 - beta * 0.8;
+      activateInteractive();
+    }
+
+    function initHoloFoil() {
+      if (!document.querySelector('.hero, .footer')) return;
+
+      window.addEventListener('mousemove', handleMouseMove, { passive: true });
+
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const requestOrientationOnce = () => {
+          if (permissionRequested) return;
+          permissionRequested = true;
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => {
+              if (state === 'granted') {
+                window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+              }
+            })
+            .catch(() => {
+              // Keep ambient fallback sheen if permission is not granted
+            });
+        };
+        document.addEventListener('touchend', requestOrientationOnce, { once: true, passive: true });
+        document.addEventListener('click', requestOrientationOnce, { once: true });
+      } else if ('DeviceOrientationEvent' in window) {
+        window.addEventListener('deviceorientation', handleOrientation, { passive: true });
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        } else if (isInteractive) {
+          scheduleTick();
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initHoloFoil);
+    } else {
+      initHoloFoil();
+    }
+  })();
+

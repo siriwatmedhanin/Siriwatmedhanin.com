@@ -32,6 +32,10 @@
   --transition: 0.3s ease;
   --container-max: 1200px;
   --section-py: 90px;
+
+  --holo-angle: 135deg;
+  --holo-x: 50%;
+  --holo-y: 50%;
 }
 
 /* ---------- Reset & Base ---------- */
@@ -763,15 +767,7 @@ ul { list-style: none; }
   height: 120vh;
   min-width: 680px;
   min-height: 680px;
-  background-image: url('../images/guilloche-tile.svg');
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-position: center center;
-  opacity: 0.14;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  animation: none;
-  filter: brightness(2.0) contrast(0.6) saturate(0) grayscale(1);
+  opacity: 0.28;
   z-index: 0;
 }
 
@@ -1462,7 +1458,7 @@ ul { list-style: none; }
   overflow: hidden;
 }
 
-/* Guilloche — 1 วงใหญ่ มุมขวา ตัดออกนอกเฟรม */
+/* Guilloche — 1 วงใหญ่ มุมขวา ตัดออกนอกเฟรม (Static Pattern + Iridescent Holographic Foil) */
 .hero::after {
   content: '';
   position: absolute;
@@ -1472,24 +1468,61 @@ ul { list-style: none; }
   height: 155vh;
   min-width: 904px;
   min-height: 904px;
-  background-image: url('../images/guilloche-tile.svg');
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  background-position: center center;
-  opacity: 0.18;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  animation: none;
-  filter: brightness(2.0) contrast(0.6) saturate(0) grayscale(1);
+  opacity: 0.34;
+  z-index: 1;
 }
 
-@keyframes guillocheHolo {
-  0%   { opacity: 0.08; filter: hue-rotate(0deg)   brightness(1.20) contrast(0.88); }
-  20%  { opacity: 0.12; filter: hue-rotate(40deg)  brightness(1.30) contrast(0.95); }
-  40%  { opacity: 0.10; filter: hue-rotate(80deg)  brightness(1.25) contrast(0.90); }
-  60%  { opacity: 0.13; filter: hue-rotate(120deg) brightness(1.35) contrast(1.00); }
-  80%  { opacity: 0.11; filter: hue-rotate(160deg) brightness(1.28) contrast(0.92); }
-  100% { opacity: 0.09; filter: hue-rotate(200deg) brightness(1.22) contrast(0.88); }
+.hero::after,
+.footer::before {
+  background-color: transparent;
+  background-image:
+    linear-gradient(
+      var(--holo-angle, 135deg),
+      rgba(255, 255, 255, 0) 34%,
+      rgba(255, 249, 230, 0.30) 45%,
+      rgba(255, 255, 255, 0.56) 50%,
+      rgba(255, 249, 230, 0.30) 55%,
+      rgba(255, 255, 255, 0) 66%
+    ),
+    linear-gradient(
+      calc(var(--holo-angle, 135deg) - 16deg),
+      #e8c87d 0%,
+      #f0a8c8 10%,
+      #b8a6f5 20%,
+      #8ce0eb 30%,
+      #a3ebce 40%,
+      #e8c87d 50%,
+      #f0a8c8 60%,
+      #b8a6f5 70%,
+      #8ce0eb 80%,
+      #a3ebce 90%,
+      #e8c87d 100%
+    );
+  background-size: 260% 260%, 300% 300%;
+  background-position: var(--holo-x, 50%) var(--holo-y, 50%), var(--holo-x, 50%) var(--holo-y, 50%);
+  background-repeat: no-repeat;
+  -webkit-mask-image: url('../images/guilloche-tile.svg');
+  mask-image: url('../images/guilloche-tile.svg');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center center;
+  mask-position: center center;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  animation: guillocheHoloSheen 12s ease-in-out infinite;
+}
+
+html.holo-reactive .hero::after,
+html.holo-reactive .footer::before {
+  animation: none;
+}
+
+@keyframes guillocheHoloSheen {
+  0%   { background-position: 15% 20%, 10% 15%; }
+  50%  { background-position: 85% 80%, 90% 85%; }
+  100% { background-position: 15% 20%, 10% 15%; }
 }
 
 /* Keep hero content above guilloche */
@@ -1533,14 +1566,14 @@ ul { list-style: none; }
     height: 320px;
     min-width: unset;
     min-height: unset;
-    opacity: 0.13;
+    opacity: 0.30;
   }
   .footer::before {
     width: 280px;
     height: 280px;
     min-width: unset;
     min-height: unset;
-    opacity: 0.10;
+    opacity: 0.28;
   }
 }
 
@@ -1761,8 +1794,7 @@ ul { list-style: none; }
     min-height: unset !important;
     top: -10% !important;
     right: -20% !important;
-    opacity: 0.15 !important;
-    animation: none !important;
+    opacity: 0.30 !important;
   }
 
   .footer::before {
@@ -1770,8 +1802,7 @@ ul { list-style: none; }
     height: 260px !important;
     min-width: unset !important;
     min-height: unset !important;
-    opacity: 0.12 !important;
-    animation: none !important;
+    opacity: 0.28 !important;
   }
 }
 
