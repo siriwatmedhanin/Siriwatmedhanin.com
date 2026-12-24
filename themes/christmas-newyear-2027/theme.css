@@ -1,0 +1,482 @@
+/* ==========================================================================
+   SMG Seasonal Theme: christmas-newyear-2027
+   Winter Elegance — Burgundy & Gold (Strictly scoped to Hero Section)
+   ========================================================================== */
+
+/* Keep Hero content and scroll indicator strictly above all decorative layers */
+.hero.smg-theme-xmas27-active .hero__content {
+  position: relative;
+  z-index: 6;
+  padding-top: 96px;
+  padding-bottom: 108px;
+}
+
+.hero.smg-theme-xmas27-active .hero__scroll {
+  z-index: 6;
+}
+
+.hero.smg-theme-xmas27-active .hero__scroll a {
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(74, 21, 41, 0.42);
+  border: 1px solid rgba(201, 169, 97, 0.45);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Seasonal Greeting Image mounted above hero eyebrow */
+.smg-xmas27-greeting {
+  width: clamp(235px, 34vw, 440px);
+  max-width: 92%;
+  margin: 0 auto 12px;
+  pointer-events: none;
+  user-select: none;
+  animation: smgXmasGreetingFade 1.3s ease-out both;
+}
+
+.smg-xmas27-greeting img {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 4px 16px rgba(36, 7, 18, 0.48));
+}
+
+/* Master Decorative Stage confined exclusively inside .hero */
+.smg-xmas27-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+
+.smg-xmas27-stage img {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---------- Falling Snow Layers (08-snowfall.png) ---------- */
+.smg-xmas27-snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.smg-xmas27-snow-layer {
+  position: absolute;
+  top: 0;
+  left: -40px;
+  right: -40px;
+  height: calc(100% + 470px);
+  background-image: url('assets/08-snowfall.png');
+  background-size: 836px 470px;
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+.smg-xmas27-snow-layer--near {
+  opacity: 0.72;
+  animation: smgXmasSnowFallNear 20s linear infinite;
+}
+
+.smg-xmas27-snow-layer--far {
+  opacity: 0.45;
+  background-size: 620px 349px;
+  height: calc(100% + 349px);
+  animation: smgXmasSnowFallFar 30s linear infinite;
+}
+
+/* ---------- Subtle Golden Sparkles ---------- */
+.smg-xmas27-sparkles {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.smg-xmas27-sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8de 0%, rgba(232, 200, 125, 0.85) 45%, transparent 72%);
+  box-shadow: 0 0 8px rgba(232, 200, 125, 0.7);
+  opacity: 0.2;
+  will-change: transform, opacity;
+  animation: smgXmasSparkleTwinkle var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* ---------- Fireworks (07 & 10) ---------- */
+.smg-xmas27-firework {
+  position: absolute;
+  height: auto;
+  mix-blend-mode: screen;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+.smg-xmas27-firework--right {
+  top: 20%;
+  right: 4.5%;
+  width: clamp(180px, 18.5vw, 295px);
+  animation: smgXmasFireworkRight 9s ease-in-out infinite;
+}
+
+.smg-xmas27-firework--left-main {
+  top: 15%;
+  left: 16.5%;
+  width: clamp(115px, 11.5vw, 185px);
+  animation: smgXmasFireworkLeftA 11s ease-in-out 1.5s infinite;
+}
+
+.smg-xmas27-firework--left-soft {
+  top: 11%;
+  left: 24.8%;
+  width: clamp(82px, 8.5vw, 138px);
+  animation: smgXmasFireworkLeftB 13s ease-in-out 3.2s infinite;
+}
+
+/* ---------- Top Frosted Garlands (04-frosted-top-garland.png) ---------- */
+.smg-xmas27-top-garland {
+  position: absolute;
+  top: -8px;
+  width: clamp(195px, 26vw, 405px);
+  height: auto;
+  z-index: 4;
+  filter: drop-shadow(0 8px 18px rgba(22, 5, 11, 0.32));
+}
+
+.smg-xmas27-top-garland--left {
+  left: -8px;
+  animation: smgXmasGarlandGlow 5s ease-in-out infinite;
+}
+
+.smg-xmas27-top-garland--right {
+  right: -8px;
+  transform: scaleX(-1);
+  animation: smgXmasGarlandGlow 5s ease-in-out 2.5s infinite;
+}
+
+/* ---------- Bottom Snowdrifts (06-snowdrifts.png) ---------- */
+.smg-xmas27-snowdrifts {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  height: auto;
+  z-index: 2;
+}
+
+/* ---------- Christmas Tree + Twinkle Halo (01-christmas-tree.png) ---------- */
+.smg-xmas27-tree-wrap {
+  position: absolute;
+  left: -0.5%;
+  bottom: 2.8%;
+  height: clamp(330px, 67vh, 650px);
+  z-index: 3;
+}
+
+.smg-xmas27-tree-glow {
+  position: absolute;
+  inset: 14% 12% 8% 12%;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 222, 138, 0.32) 0%, rgba(232, 185, 92, 0.12) 45%, transparent 72%);
+  border-radius: 50%;
+  animation: smgXmasTreeTwinkle 4.2s ease-in-out infinite;
+}
+
+.smg-xmas27-tree-img {
+  position: relative;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 12px 26px rgba(34, 7, 17, 0.45));
+  animation: smgXmasTreeLights 4.8s ease-in-out infinite;
+}
+
+/* ---------- Gift Boxes (02-gift-boxes.png) ---------- */
+.smg-xmas27-gifts {
+  position: absolute;
+  left: clamp(30px, 4.2vw, 72px);
+  bottom: 1.8%;
+  width: clamp(120px, 15vw, 235px);
+  height: auto;
+  z-index: 4;
+  filter: drop-shadow(0 10px 18px rgba(36, 9, 19, 0.35));
+}
+
+/* ---------- Gold Lantern + Candle Flicker (03-gold-lantern.png) ---------- */
+.smg-xmas27-lantern-wrap {
+  position: absolute;
+  left: clamp(140px, 17.6vw, 275px);
+  bottom: 2%;
+  width: clamp(64px, 6.8vw, 108px);
+  z-index: 4;
+}
+
+.smg-xmas27-lantern-glow {
+  position: absolute;
+  inset: 24% 8% 10% 18%;
+  background: radial-gradient(circle at 55% 58%, rgba(255, 224, 130, 0.65) 0%, rgba(242, 179, 68, 0.25) 55%, transparent 75%);
+  border-radius: 50%;
+  animation: smgXmasLanternFlicker 3.6s ease-in-out infinite;
+}
+
+.smg-xmas27-lantern-img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 16px rgba(34, 7, 17, 0.38));
+}
+
+/* ---------- Bottom Frosted Foliage (05-frosted-bottom-foliage.png) ---------- */
+.smg-xmas27-bottom-foliage {
+  position: absolute;
+  bottom: -6px;
+  height: auto;
+  z-index: 4;
+  filter: drop-shadow(0 -2px 12px rgba(34, 7, 17, 0.2));
+}
+
+.smg-xmas27-bottom-foliage--left {
+  left: -6px;
+  width: clamp(110px, 13vw, 200px);
+}
+
+.smg-xmas27-bottom-foliage--right {
+  right: -6px;
+  width: clamp(145px, 18.5vw, 280px);
+  transform: scaleX(-1);
+}
+
+/* ==========================================================================
+   Animations (Gentle & GPU-friendly)
+   ========================================================================== */
+@keyframes smgXmasGreetingFade {
+  0%   { opacity: 0; transform: translateY(-10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes smgXmasSnowFallNear {
+  0%   { transform: translate3d(0, -470px, 0); }
+  100% { transform: translate3d(24px, 0, 0); }
+}
+
+@keyframes smgXmasSnowFallFar {
+  0%   { transform: translate3d(18px, -349px, 0); }
+  100% { transform: translate3d(-14px, 0, 0); }
+}
+
+@keyframes smgXmasSparkleTwinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.75); }
+  50%      { opacity: 0.92; transform: scale(1.22); }
+}
+
+@keyframes smgXmasFireworkRight {
+  0%, 100% { opacity: 0.26; transform: scale(0.93); }
+  45%      { opacity: 0.92; transform: scale(1.03); }
+  75%      { opacity: 0.65; transform: scale(1.00); }
+}
+
+@keyframes smgXmasFireworkLeftA {
+  0%, 100% { opacity: 0.20; transform: scale(0.92); }
+  50%      { opacity: 0.85; transform: scale(1.04); }
+}
+
+@keyframes smgXmasFireworkLeftB {
+  0%, 100% { opacity: 0.15; transform: scale(0.90); }
+  55%      { opacity: 0.68; transform: scale(1.05); }
+}
+
+@keyframes smgXmasGarlandGlow {
+  0%, 100% { filter: brightness(0.98) drop-shadow(0 8px 18px rgba(22, 5, 11, 0.32)); }
+  50%      { filter: brightness(1.09) drop-shadow(0 8px 22px rgba(232, 195, 110, 0.28)); }
+}
+
+@keyframes smgXmasTreeTwinkle {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50%      { opacity: 1.00; transform: scale(1.04); }
+}
+
+@keyframes smgXmasTreeLights {
+  0%, 100% { filter: brightness(1.00) drop-shadow(0 12px 26px rgba(34, 7, 17, 0.45)); }
+  50%      { filter: brightness(1.06) drop-shadow(0 12px 28px rgba(232, 195, 110, 0.24)); }
+}
+
+@keyframes smgXmasLanternFlicker {
+  0%, 100% { opacity: 0.72; transform: scale(0.97); }
+  35%      { opacity: 1.00; transform: scale(1.04); }
+  70%      { opacity: 0.82; transform: scale(0.99); }
+}
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+/* Laptop / Smaller Desktop (<= 1199px) */
+@media (max-width: 1199px) {
+  .smg-xmas27-tree-wrap {
+    height: clamp(260px, 50vh, 450px);
+    left: -1.5%;
+  }
+  .smg-xmas27-gifts {
+    left: clamp(18px, 3vw, 48px);
+    width: clamp(95px, 13vw, 165px);
+  }
+  .smg-xmas27-lantern-wrap {
+    left: clamp(102px, 14vw, 195px);
+    width: clamp(50px, 5.6vw, 80px);
+  }
+  .smg-xmas27-top-garland {
+    width: clamp(150px, 21vw, 270px);
+  }
+  .smg-xmas27-firework--right {
+    width: clamp(140px, 17vw, 230px);
+    right: 3%;
+  }
+}
+
+/* Tablet (<= 960px) */
+@media (max-width: 960px) {
+  .smg-xmas27-tree-wrap {
+    height: clamp(210px, 40vh, 330px);
+    bottom: 2.8%;
+  }
+  .smg-xmas27-gifts {
+    left: 14px;
+    width: 100px;
+  }
+  .smg-xmas27-lantern-wrap {
+    left: 106px;
+    width: 52px;
+  }
+  .smg-xmas27-firework--left-main {
+    left: 10%;
+    top: 13%;
+    width: 105px;
+  }
+  .smg-xmas27-firework--left-soft {
+    display: none;
+  }
+}
+
+/* Mobile (<= 768px) */
+@media (max-width: 768px) {
+  .hero.smg-theme-xmas27-active .hero__content {
+    padding-top: 84px !important;
+    padding-bottom: 165px !important;
+  }
+
+  .smg-xmas27-greeting {
+    width: 245px;
+    margin-bottom: 10px;
+  }
+
+  .smg-xmas27-top-garland {
+    width: 94px;
+    top: -6px;
+  }
+
+  .smg-xmas27-snowdrifts {
+    width: 175%;
+    left: 50%;
+    transform: translateX(-50%);
+    min-height: 155px;
+    object-fit: cover;
+    object-position: bottom center;
+  }
+
+  .smg-xmas27-tree-wrap {
+    height: 175px;
+    left: -8px;
+    bottom: 18px;
+  }
+
+  .smg-xmas27-gifts {
+    left: 18px;
+    bottom: 10px;
+    width: 72px;
+  }
+
+  .smg-xmas27-lantern-wrap {
+    left: 86px;
+    bottom: 12px;
+    width: 38px;
+  }
+
+  .smg-xmas27-bottom-foliage--left {
+    width: 72px;
+  }
+
+  .smg-xmas27-bottom-foliage--right {
+    width: 108px;
+  }
+
+  .smg-xmas27-firework--right {
+    top: 12%;
+    right: -12px;
+    width: 112px;
+  }
+
+  .smg-xmas27-firework--left-main {
+    top: 14%;
+    left: -8px;
+    width: 88px;
+  }
+
+  .smg-xmas27-snow-layer--far {
+    display: none;
+  }
+
+  .smg-xmas27-snow-layer--near {
+    opacity: 0.52;
+  }
+
+  .hero.smg-theme-xmas27-active .hero__scroll {
+    bottom: 16px;
+  }
+}
+
+/* Very small mobile screens (<= 400px) */
+@media (max-width: 400px) {
+  .smg-xmas27-greeting {
+    width: 215px;
+  }
+  .smg-xmas27-tree-wrap {
+    height: 170px;
+  }
+  .smg-xmas27-gifts {
+    width: 68px;
+  }
+  .smg-xmas27-lantern-wrap {
+    left: 78px;
+    width: 36px;
+  }
+}
+
+/* ==========================================================================
+   Accessibility: Reduced Motion Support
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .smg-xmas27-greeting,
+  .smg-xmas27-snow-layer,
+  .smg-xmas27-sparkle,
+  .smg-xmas27-firework,
+  .smg-xmas27-top-garland,
+  .smg-xmas27-tree-glow,
+  .smg-xmas27-tree-img,
+  .smg-xmas27-lantern-glow {
+    animation: none !important;
+  }
+
+  .smg-xmas27-firework--right { opacity: 0.78; }
+  .smg-xmas27-firework--left-main { opacity: 0.65; }
+  .smg-xmas27-firework--left-soft { opacity: 0.52; }
+  .smg-xmas27-sparkle { opacity: 0.55; }
+}
