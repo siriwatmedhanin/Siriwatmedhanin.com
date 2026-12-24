@@ -102,7 +102,7 @@
   left: -40px;
   right: -40px;
   height: calc(100% + 470px);
-  background-image: url('assets/08-snowfall.png');
+  background-image: url('assets/08-snowfall.webp?v=20261224-webp');
   background-size: 836px 470px;
   background-repeat: repeat;
   will-change: transform;

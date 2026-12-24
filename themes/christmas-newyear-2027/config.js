@@ -19,16 +19,17 @@
 
     // Base directory of this module (relative to index.html)
     basePath: 'themes/christmas-newyear-2027',
+    assetVersion: '20261224-webp',
 
     // Santa Claus & Reindeer Flying Animation (sub-feature; obeys master theme flag first)
     santa: {
       // Set false to disable Santa animation while keeping other holiday decorations
       enabled: true,
 
-      // Verified actual dimensions of 4x2 sprite sheet (543x362 per frame)
-      spriteFile: 'santa-sleigh-sprite.png',
-      spriteWidth: 2172,
-      spriteHeight: 724,
+      // Verified actual dimensions of optimized 4x2 WebP sprite sheet (420x280 per frame)
+      spriteFile: 'santa-sleigh-sprite.webp',
+      spriteWidth: 1680,
+      spriteHeight: 560,
       cols: 4,
       rows: 2,
       totalFrames: 8,

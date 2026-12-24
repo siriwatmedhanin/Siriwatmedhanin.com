@@ -20,6 +20,7 @@
         frameAccumulator: 0,
         currentFrame: 0,
         spriteLoaded: false,
+        pendingFlight: false,
         canvas: null,
         ctx: null,
         particles: [],
@@ -31,8 +32,8 @@
         isReducedMotion: false
       };
 
-      const FRAME_W = Math.floor((sCfg.spriteWidth || 2172) / (sCfg.cols || 4));   // 543px
-      const FRAME_H = Math.floor((sCfg.spriteHeight || 724) / (sCfg.rows || 2));   // 362px
+      const FRAME_W = Math.floor((sCfg.spriteWidth || 1680) / (sCfg.cols || 4));   // 420px
+      const FRAME_H = Math.floor((sCfg.spriteHeight || 560) / (sCfg.rows || 2));   // 280px
       const COLS = sCfg.cols || 4;
       const TOTAL_FRAMES = sCfg.totalFrames || 8;
       const LEG_FPS = Math.max(1, sCfg.fps || 11);
@@ -44,12 +45,16 @@
       const INITIAL_DELAY = isInstantPreview ? 350 : Math.max(0, sCfg.initialDelayMs || 3800);
 
       // Preload sprite sheet only when Santa module is active
+      const vQuery = (config && config.assetVersion) ? ('?v=' + encodeURIComponent(config.assetVersion)) : '';
       const spriteImg = new Image();
       spriteImg.decoding = 'async';
       spriteImg.onload = function () {
         state.spriteLoaded = true;
+        if (state.pendingFlight && !state.destroyed && !state.isReducedMotion && !document.hidden && !state.isFlying) {
+          startFlight();
+        }
       };
-      spriteImg.src = assetsBase + (sCfg.spriteFile || 'santa-sleigh-sprite.png');
+      spriteImg.src = assetsBase + (sCfg.spriteFile || 'santa-sleigh-sprite.webp') + vQuery;
 
       // Setup high-DPI transparent foreground canvas inside #home
       const canvas = document.createElement('canvas');
@@ -273,6 +278,11 @@
 
       function startFlight() {
         if (state.destroyed || state.isReducedMotion || document.hidden || state.isFlying) return;
+        if (!state.spriteLoaded) {
+          state.pendingFlight = true;
+          return;
+        }
+        state.pendingFlight = false;
         state.isFlying = true;
         state.flightStartTs = performance.now();
         state.lastFrameTs = state.flightStartTs;
@@ -333,7 +343,7 @@
           // Draw trailing particles behind/around the sleigh
           updateAndDrawParticles(ctx, dt);
 
-          // Draw active single sprite frame clipped cleanly to 543x362 source cell
+          // Draw active single sprite frame clipped cleanly to cell dimensions
           if (state.spriteLoaded) {
             const col = state.currentFrame % COLS;
             const row = Math.floor(state.currentFrame / COLS);
@@ -429,6 +439,8 @@
         destroy: function () {
           state.destroyed = true;
           state.isFlying = false;
+          state.pendingFlight = false;
+          spriteImg.onload = null;
           if (state.rafId !== null) {
             cancelAnimationFrame(state.rafId);
             state.rafId = null;
