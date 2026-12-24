@@ -38,14 +38,14 @@
 
       // Flight timing & loop (milliseconds)
       initialDelayMs: 3800,    // First flight ~3-5s after page load
-      flightDurationMs: 10000, // ~8-12s crossing time
+      flightDurationMs: 14000, // 14s per crossing (smooth & unhurried)
       repeatIntervalMs: 45000, // Repeat every 45s without overlap
 
       // Tunable visual multipliers
       scaleDesktop: 1.0,
       scaleMobile: 1.0,
       sparkleDensity: 1.0,     // 0.5 (subtle) to 1.5 (rich)
-      zIndex: 9                // Foreground inside Hero (above text z:6, below Navbar 1000)
+      zIndex: 8                // Above Hero text & fireworks (z:2-6), behind Christmas tree & garlands (z:10) & Navbar (1000)
     }
   };
 })();
