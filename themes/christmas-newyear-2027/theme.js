@@ -38,6 +38,47 @@
 
   const base = (cfg.basePath || 'themes/christmas-newyear-2027').replace(/\/+$/, '');
   const assetsBase = base + '/assets/';
+  const host = window.location.hostname || '';
+  const isLocalHost =
+    window.location.protocol === 'file:' ||
+    (Array.isArray(cfg.previewHosts) && cfg.previewHosts.includes(host));
+  const localParams = isLocalHost ? new URLSearchParams(window.location.search) : null;
+  let santaController = null;
+
+  function shouldActivateSanta() {
+    if (!cfg.santa || !cfg.santa.enabled) return false;
+    if (localParams) {
+      const qSanta = localParams.get('santa');
+      if (qSanta === 'off' || qSanta === 'false' || qSanta === '0') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function mountSantaAnimation(hero) {
+    if (!shouldActivateSanta() || santaController) return;
+    const scriptId = 'smg-seasonal-santa-js';
+    const startSanta = function () {
+      if (window.SMG_SANTA_ANIMATION && typeof window.SMG_SANTA_ANIMATION.create === 'function') {
+        santaController = window.SMG_SANTA_ANIMATION.create(hero, cfg, assetsBase, localParams);
+        if (window.SMG_SEASONAL_RUNTIME) {
+          window.SMG_SEASONAL_RUNTIME.santa = santaController;
+        }
+      }
+    };
+    if (window.SMG_SANTA_ANIMATION) {
+      startSanta();
+      return;
+    }
+    if (document.getElementById(scriptId)) return;
+    const s = document.createElement('script');
+    s.id = scriptId;
+    s.src = base + '/santa.js';
+    s.async = true;
+    s.onload = startSanta;
+    document.body.appendChild(s);
+  }
 
   function injectStylesheet() {
     if (document.getElementById('smg-seasonal-theme-css')) return;
@@ -159,6 +200,30 @@
     stage.appendChild(createImg('05-frosted-bottom-foliage.png', 'smg-xmas27-bottom-foliage smg-xmas27-bottom-foliage--right'));
 
     hero.appendChild(stage);
+
+    // Mount Santa Claus Flying Animation + Pixie Dust if enabled
+    mountSantaAnimation(hero);
+
+    // Expose clean teardown hook
+    window.SMG_SEASONAL_RUNTIME = {
+      themeId: cfg.themeId,
+      santa: santaController,
+      destroy: function () {
+        if (santaController && typeof santaController.destroy === 'function') {
+          santaController.destroy();
+          santaController = null;
+        }
+        const santaScript = document.getElementById('smg-seasonal-santa-js');
+        if (santaScript && santaScript.parentNode) santaScript.parentNode.removeChild(santaScript);
+        const cssLink = document.getElementById('smg-seasonal-theme-css');
+        if (cssLink && cssLink.parentNode) cssLink.parentNode.removeChild(cssLink);
+        const gEl = hero.querySelector('.smg-xmas27-greeting');
+        if (gEl && gEl.parentNode) gEl.parentNode.removeChild(gEl);
+        const stEl = hero.querySelector('.smg-xmas27-stage');
+        if (stEl && stEl.parentNode) stEl.parentNode.removeChild(stEl);
+        hero.classList.remove('smg-theme-xmas27-active');
+      }
+    };
   }
 
   if (document.readyState === 'loading') {

@@ -1,7 +1,8 @@
 /* ==========================================================================
    SMG Seasonal Theme Configuration
    Theme ID: christmas-newyear-2027
-   Single point of control to enable, disable, or preview the seasonal theme.
+   Single point of control to enable, disable, or customize the seasonal theme
+   and Santa Claus flying animation.
    ========================================================================== */
 
 (function () {
@@ -17,6 +18,34 @@
     previewHosts: ['localhost', '127.0.0.1', '[::1]'],
 
     // Base directory of this module (relative to index.html)
-    basePath: 'themes/christmas-newyear-2027'
+    basePath: 'themes/christmas-newyear-2027',
+
+    // Santa Claus & Reindeer Flying Animation (sub-feature; obeys master theme flag first)
+    santa: {
+      // Set false to disable Santa animation while keeping other holiday decorations
+      enabled: true,
+
+      // Verified actual dimensions of 4x2 sprite sheet (543x362 per frame)
+      spriteFile: 'santa-sleigh-sprite.png',
+      spriteWidth: 2172,
+      spriteHeight: 724,
+      cols: 4,
+      rows: 2,
+      totalFrames: 8,
+
+      // Reindeer leg cycle speed (independent of flight speed)
+      fps: 11,
+
+      // Flight timing & loop (milliseconds)
+      initialDelayMs: 3800,    // First flight ~3-5s after page load
+      flightDurationMs: 10000, // ~8-12s crossing time
+      repeatIntervalMs: 45000, // Repeat every 45s without overlap
+
+      // Tunable visual multipliers
+      scaleDesktop: 1.0,
+      scaleMobile: 1.0,
+      sparkleDensity: 1.0,     // 0.5 (subtle) to 1.5 (rich)
+      zIndex: 9                // Foreground inside Hero (above text z:6, below Navbar 1000)
+    }
   };
 })();
