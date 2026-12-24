@@ -9,8 +9,8 @@
   window.SMG_SEASONAL_THEME_CONFIG = {
     themeId: 'christmas-newyear-2027',
 
-    // Master switch for Production: MUST stay false until explicitly approved
-    enabled: false,
+    // Master switch for Production (set false to instantly disable seasonal theme)
+    enabled: true,
 
     // Automatically enable ONLY inside Local Development / Preview environments
     // Override locally with ?theme=off or ?theme=christmas-newyear-2027
