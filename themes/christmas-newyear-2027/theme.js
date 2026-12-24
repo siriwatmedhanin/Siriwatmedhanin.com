@@ -38,12 +38,15 @@
 
   const base = (cfg.basePath || 'themes/christmas-newyear-2027').replace(/\/+$/, '');
   const assetsBase = base + '/assets/';
+  const vQuery = cfg.assetVersion ? ('?v=' + encodeURIComponent(cfg.assetVersion)) : '';
   const host = window.location.hostname || '';
   const isLocalHost =
     window.location.protocol === 'file:' ||
     (Array.isArray(cfg.previewHosts) && cfg.previewHosts.includes(host));
   const localParams = isLocalHost ? new URLSearchParams(window.location.search) : null;
   let santaController = null;
+  let santaIdleHandle = null;
+  let santaLoadHandler = null;
 
   function shouldActivateSanta() {
     if (!cfg.santa || !cfg.santa.enabled) return false;
@@ -74,10 +77,38 @@
     if (document.getElementById(scriptId)) return;
     const s = document.createElement('script');
     s.id = scriptId;
-    s.src = base + '/santa.js';
+    s.src = base + '/santa.js' + vQuery;
     s.async = true;
     s.onload = startSanta;
     document.body.appendChild(s);
+  }
+
+  function scheduleSantaMount(hero) {
+    if (!shouldActivateSanta() || santaController) return;
+    const isInstant = localParams && localParams.get('santa') === 'now';
+    const triggerMount = function () {
+      if (!hero || !hero.isConnected || !hero.querySelector('.smg-xmas27-stage')) return;
+      if (!isInstant && typeof window.requestIdleCallback === 'function') {
+        santaIdleHandle = window.requestIdleCallback(function () {
+          santaIdleHandle = null;
+          mountSantaAnimation(hero);
+        }, { timeout: 600 });
+      } else {
+        santaIdleHandle = setTimeout(function () {
+          santaIdleHandle = null;
+          mountSantaAnimation(hero);
+        }, isInstant ? 0 : 80);
+      }
+    };
+    if (document.readyState === 'complete') {
+      triggerMount();
+    } else {
+      santaLoadHandler = function () {
+        santaLoadHandler = null;
+        triggerMount();
+      };
+      window.addEventListener('load', santaLoadHandler, { once: true });
+    }
   }
 
   function injectStylesheet() {
@@ -85,16 +116,19 @@
     const link = document.createElement('link');
     link.id = 'smg-seasonal-theme-css';
     link.rel = 'stylesheet';
-    link.href = base + '/theme.css';
+    link.href = base + '/theme.css' + vQuery;
     document.head.appendChild(link);
   }
 
-  function createImg(filename, className) {
+  function createImg(filename, className, priority) {
     const img = document.createElement('img');
-    img.src = assetsBase + filename;
+    img.src = assetsBase + filename + vQuery;
     img.alt = '';
     img.className = className;
     img.decoding = 'async';
+    if (priority) {
+      img.fetchPriority = priority;
+    }
     img.setAttribute('aria-hidden', 'true');
     return img;
   }
@@ -139,7 +173,7 @@
       const greetingWrap = document.createElement('div');
       greetingWrap.className = 'smg-xmas27-greeting';
       greetingWrap.setAttribute('aria-hidden', 'true');
-      greetingWrap.appendChild(createImg('09-seasonal-greeting.png', 'smg-xmas27-greeting__img'));
+      greetingWrap.appendChild(createImg('09-seasonal-greeting.webp', 'smg-xmas27-greeting__img', 'high'));
       heroContent.insertBefore(greetingWrap, heroContent.firstChild);
     }
 
@@ -148,7 +182,7 @@
     stage.className = 'smg-xmas27-stage';
     stage.setAttribute('aria-hidden', 'true');
 
-    // Falling snow layers (08-snowfall.png)
+    // Falling snow layers (08-snowfall.webp via theme.css)
     const snowWrap = document.createElement('div');
     snowWrap.className = 'smg-xmas27-snowfall';
     const snowFar = document.createElement('div');
@@ -163,52 +197,65 @@
     stage.appendChild(createSparkles());
 
     // Fireworks (07 & 10)
-    stage.appendChild(createImg('07-firework.png', 'smg-xmas27-firework smg-xmas27-firework--right'));
-    stage.appendChild(createImg('07-firework.png', 'smg-xmas27-firework smg-xmas27-firework--left-main'));
-    stage.appendChild(createImg('10-firework-soft.png', 'smg-xmas27-firework smg-xmas27-firework--left-soft'));
+    stage.appendChild(createImg('07-firework.webp', 'smg-xmas27-firework smg-xmas27-firework--right', 'low'));
+    stage.appendChild(createImg('07-firework.webp', 'smg-xmas27-firework smg-xmas27-firework--left-main', 'low'));
+    if (!window.matchMedia || !window.matchMedia('(max-width: 960px)').matches) {
+      stage.appendChild(createImg('10-firework-soft.webp', 'smg-xmas27-firework smg-xmas27-firework--left-soft', 'low'));
+    }
 
-    // Top-left & Top-right frosted garlands (04-frosted-top-garland.png)
-    stage.appendChild(createImg('04-frosted-top-garland.png', 'smg-xmas27-top-garland smg-xmas27-top-garland--left'));
-    stage.appendChild(createImg('04-frosted-top-garland.png', 'smg-xmas27-top-garland smg-xmas27-top-garland--right'));
+    // Top-left & Top-right frosted garlands (04-frosted-top-garland.webp)
+    stage.appendChild(createImg('04-frosted-top-garland.webp', 'smg-xmas27-top-garland smg-xmas27-top-garland--left', 'low'));
+    stage.appendChild(createImg('04-frosted-top-garland.webp', 'smg-xmas27-top-garland smg-xmas27-top-garland--right', 'low'));
 
-    // Snowdrifts along bottom edge (06-snowdrifts.png)
-    stage.appendChild(createImg('06-snowdrifts.png', 'smg-xmas27-snowdrifts'));
+    // Snowdrifts along bottom edge (06-snowdrifts.webp)
+    stage.appendChild(createImg('06-snowdrifts.webp', 'smg-xmas27-snowdrifts'));
 
-    // Left Christmas tree + warm light halo (01-christmas-tree.png)
+    // Left Christmas tree + warm light halo (01-christmas-tree.webp)
     const treeWrap = document.createElement('div');
     treeWrap.className = 'smg-xmas27-tree-wrap';
     const treeGlow = document.createElement('div');
     treeGlow.className = 'smg-xmas27-tree-glow';
     treeWrap.appendChild(treeGlow);
-    treeWrap.appendChild(createImg('01-christmas-tree.png', 'smg-xmas27-tree-img'));
+    treeWrap.appendChild(createImg('01-christmas-tree.webp', 'smg-xmas27-tree-img', 'high'));
     stage.appendChild(treeWrap);
 
-    // Gift boxes at tree base (02-gift-boxes.png)
-    stage.appendChild(createImg('02-gift-boxes.png', 'smg-xmas27-gifts'));
+    // Gift boxes at tree base (02-gift-boxes.webp)
+    stage.appendChild(createImg('02-gift-boxes.webp', 'smg-xmas27-gifts'));
 
-    // Gold candle lantern + soft flicker glow (03-gold-lantern.png)
+    // Gold candle lantern + soft flicker glow (03-gold-lantern.webp)
     const lanternWrap = document.createElement('div');
     lanternWrap.className = 'smg-xmas27-lantern-wrap';
     const lanternGlow = document.createElement('div');
     lanternGlow.className = 'smg-xmas27-lantern-glow';
     lanternWrap.appendChild(lanternGlow);
-    lanternWrap.appendChild(createImg('03-gold-lantern.png', 'smg-xmas27-lantern-img'));
+    lanternWrap.appendChild(createImg('03-gold-lantern.webp', 'smg-xmas27-lantern-img'));
     stage.appendChild(lanternWrap);
 
-    // Bottom corner frosted foliage (05-frosted-bottom-foliage.png)
-    stage.appendChild(createImg('05-frosted-bottom-foliage.png', 'smg-xmas27-bottom-foliage smg-xmas27-bottom-foliage--left'));
-    stage.appendChild(createImg('05-frosted-bottom-foliage.png', 'smg-xmas27-bottom-foliage smg-xmas27-bottom-foliage--right'));
+    // Bottom corner frosted foliage (05-frosted-bottom-foliage.webp)
+    stage.appendChild(createImg('05-frosted-bottom-foliage.webp', 'smg-xmas27-bottom-foliage smg-xmas27-bottom-foliage--left', 'low'));
+    stage.appendChild(createImg('05-frosted-bottom-foliage.webp', 'smg-xmas27-bottom-foliage smg-xmas27-bottom-foliage--right', 'low'));
 
     hero.appendChild(stage);
 
-    // Mount Santa Claus Flying Animation + Pixie Dust if enabled
-    mountSantaAnimation(hero);
+    // Defer Santa Claus Flying Animation + Pixie Dust until after main Hero content loads
+    scheduleSantaMount(hero);
 
     // Expose clean teardown hook
     window.SMG_SEASONAL_RUNTIME = {
       themeId: cfg.themeId,
       santa: santaController,
       destroy: function () {
+        if (santaLoadHandler) {
+          window.removeEventListener('load', santaLoadHandler);
+          santaLoadHandler = null;
+        }
+        if (santaIdleHandle !== null) {
+          if (typeof window.cancelIdleCallback === 'function') {
+            window.cancelIdleCallback(santaIdleHandle);
+          }
+          clearTimeout(santaIdleHandle);
+          santaIdleHandle = null;
+        }
         if (santaController && typeof santaController.destroy === 'function') {
           santaController.destroy();
           santaController = null;
