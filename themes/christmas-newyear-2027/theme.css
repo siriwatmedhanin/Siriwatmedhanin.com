@@ -3,6 +3,13 @@
    Winter Elegance — Burgundy & Gold (Strictly scoped to Hero Section)
    ========================================================================== */
 
+/* Hide Hero Guilloché pattern only while seasonal theme is enabled */
+.hero.smg-theme-xmas27-active::after {
+  display: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+}
+
 /* Keep Hero content and scroll indicator strictly above all decorative layers */
 .hero.smg-theme-xmas27-active .hero__content {
   position: relative;
