@@ -623,17 +623,6 @@ ul { list-style: none; }
   border-color: var(--color-primary-light);
 }
 
-.why-card__number {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  font-size: 3rem;
-  font-weight: 800;
-  color: rgba(109, 31, 61, 0.07);
-  font-family: var(--font-serif);
-  line-height: 1;
-}
-
 .why-card__icon {
   width: 72px;
   height: 72px;
@@ -1105,11 +1094,6 @@ ul { list-style: none; }
 .why-card:hover {
   border-color: rgba(201, 169, 97, 0.5);
   box-shadow: 0 16px 40px rgba(109, 31, 61, 0.10);
-}
-
-/* Why card number decorative */
-.why-card__number {
-  color: rgba(109, 31, 61, 0.07);
 }
 
 /* Step bubble */
@@ -1901,12 +1885,6 @@ html.holo-reactive .footer::before {
   letter-spacing: -0.5px;
 }
 
-/* Why card — 01, 02, 03 */
-.why-card__number {
-  font-family: 'Kanit', sans-serif !important;
-  font-weight: 800 !important;
-}
-
 /* Section title ที่ขึ้นต้นด้วยตัวเลข เช่น "4 กลุ่มธุรกิจหลัก" */
 .section__title {
   font-family: 'Kanit', 'Playfair Display', sans-serif !important;
@@ -1941,12 +1919,6 @@ html.holo-reactive .footer::before {
 .service-card__badge {
   font-family: 'Montserrat', sans-serif !important;
   font-weight: 700;
-}
-
-/* Why card number 01, 02, 03 */
-.why-card__number {
-  font-family: 'Montserrat', sans-serif !important;
-  font-weight: 800;
 }
 
 /* Navbar links เมื่อเป็นภาษา EN */
