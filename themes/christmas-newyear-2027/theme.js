@@ -86,29 +86,13 @@
   function scheduleSantaMount(hero) {
     if (!shouldActivateSanta() || santaController) return;
     const isInstant = localParams && localParams.get('santa') === 'now';
-    const triggerMount = function () {
+    // Queue santa.js right after Hero essential images start fetching so sprite is ready by 1.5s
+    const startDelay = isInstant ? 0 : 120;
+    santaIdleHandle = setTimeout(function () {
+      santaIdleHandle = null;
       if (!hero || !hero.isConnected || !hero.querySelector('.smg-xmas27-stage')) return;
-      if (!isInstant && typeof window.requestIdleCallback === 'function') {
-        santaIdleHandle = window.requestIdleCallback(function () {
-          santaIdleHandle = null;
-          mountSantaAnimation(hero);
-        }, { timeout: 600 });
-      } else {
-        santaIdleHandle = setTimeout(function () {
-          santaIdleHandle = null;
-          mountSantaAnimation(hero);
-        }, isInstant ? 0 : 80);
-      }
-    };
-    if (document.readyState === 'complete') {
-      triggerMount();
-    } else {
-      santaLoadHandler = function () {
-        santaLoadHandler = null;
-        triggerMount();
-      };
-      window.addEventListener('load', santaLoadHandler, { once: true });
-    }
+      mountSantaAnimation(hero);
+    }, startDelay);
   }
 
   function injectStylesheet() {
