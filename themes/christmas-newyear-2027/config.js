@@ -19,7 +19,7 @@
 
     // Base directory of this module (relative to index.html)
     basePath: 'themes/christmas-newyear-2027',
-    assetVersion: '20261225-smooth',
+    assetVersion: '20261225-timing',
 
     // Santa Claus & Reindeer Flying Animation (sub-feature; obeys master theme flag first)
     santa: {
@@ -38,9 +38,10 @@
       fps: 12,
 
       // Flight timing & loop (milliseconds)
-      initialDelayMs: 3800,    // First flight ~3-5s after page load
+      initialDelayMs: 1500,    // First flight 1.5s after page open (once sprite sheet is ready)
       flightDurationMs: 14000, // 14s per crossing (smooth & unhurried)
-      repeatIntervalMs: 45000, // Repeat every 45s without overlap
+      repeatIntervalMs: 20000, // Repeat every 20s from previous flight start (14s flight + 6s rest)
+      restDurationMs: 6000,    // 6s rest gap between flights (prevents overlap)
 
       // Tunable visual multipliers
       scaleDesktop: 1.0,

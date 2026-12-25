@@ -42,11 +42,19 @@
       const TOTAL_FRAMES = sCfg.totalFrames || 8;
       const LEG_FPS = Math.max(1, sCfg.fps || 12);
       const FLIGHT_DURATION = Math.max(2000, sCfg.flightDurationMs || 14000);
-      const REPEAT_INTERVAL = Math.max(FLIGHT_DURATION + 3000, sCfg.repeatIntervalMs || 45000);
+      const REPEAT_INTERVAL = Math.max(FLIGHT_DURATION + 1000, sCfg.repeatIntervalMs || 20000);
+      const REST_DURATION = Math.max(
+        1000,
+        typeof sCfg.restDurationMs === 'number' ? sCfg.restDurationMs : (REPEAT_INTERVAL - FLIGHT_DURATION)
+      );
 
-      // Allow instant start in Local Preview only when ?santa=now is passed
+      // Start first flight 1.5s after page open (once sprite sheet is ready); ?santa=now stays instant
       const isInstantPreview = previewParams && previewParams.get('santa') === 'now';
-      const INITIAL_DELAY = isInstantPreview ? 350 : Math.max(0, sCfg.initialDelayMs || 3800);
+      const targetInitialMs = isInstantPreview
+        ? 350
+        : Math.max(0, typeof sCfg.initialDelayMs === 'number' ? sCfg.initialDelayMs : 1500);
+      const elapsedSinceOpen = (window.performance && typeof performance.now === 'function') ? performance.now() : 0;
+      const INITIAL_DELAY = isInstantPreview ? 350 : Math.max(0, Math.round(targetInitialMs - elapsedSinceOpen));
 
       function clamp(v, min, max) {
         return Math.max(min, Math.min(max, v));
@@ -378,7 +386,7 @@
       }
 
       function scheduleNextFlight(delayMs) {
-        if (state.destroyed || state.isReducedMotion || document.hidden) return;
+        if (state.destroyed || state.isReducedMotion || document.hidden || state.isFlying) return;
         clearTimeout(state.scheduleTimerId);
         state.scheduleTimerId = setTimeout(startFlight, delayMs);
       }
@@ -473,7 +481,9 @@
 
           if (t >= 1) {
             state.isFlying = false;
-            scheduleNextFlight(REPEAT_INTERVAL);
+            const elapsedFromStart = Math.max(FLIGHT_DURATION, now - state.flightStartTs);
+            const nextCycleDelay = Math.max(REST_DURATION, REPEAT_INTERVAL - elapsedFromStart);
+            scheduleNextFlight(nextCycleDelay);
           }
         } else {
           updateAndDrawParticles(ctx, dt);
@@ -496,7 +506,7 @@
             state.flightStartTs = performance.now() - Math.min(FLIGHT_DURATION * 0.5, performance.now() - state.lastFrameTs);
             ensureLoopRunning();
           } else {
-            scheduleNextFlight(Math.min(REPEAT_INTERVAL, 4500));
+            scheduleNextFlight(Math.min(REST_DURATION, 4500));
           }
         }
       }
