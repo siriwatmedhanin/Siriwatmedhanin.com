@@ -31,6 +31,8 @@
   background: transparent;
   pointer-events: none;
   user-select: none;
+  transform: translateZ(0);
+  will-change: transform;
   z-index: 8;
 }
 
@@ -320,8 +322,8 @@
 }
 
 @keyframes smgXmasGarlandGlow {
-  0%, 100% { filter: brightness(0.98) drop-shadow(0 8px 18px rgba(22, 5, 11, 0.32)); }
-  50%      { filter: brightness(1.09) drop-shadow(0 8px 22px rgba(232, 195, 110, 0.28)); }
+  0%, 100% { opacity: 0.94; }
+  50%      { opacity: 1.00; }
 }
 
 @keyframes smgXmasTreeTwinkle {
@@ -330,8 +332,8 @@
 }
 
 @keyframes smgXmasTreeLights {
-  0%, 100% { filter: brightness(1.00) drop-shadow(0 12px 26px rgba(34, 7, 17, 0.45)); }
-  50%      { filter: brightness(1.06) drop-shadow(0 12px 28px rgba(232, 195, 110, 0.24)); }
+  0%, 100% { opacity: 0.97; }
+  50%      { opacity: 1.00; }
 }
 
 @keyframes smgXmasLanternFlicker {

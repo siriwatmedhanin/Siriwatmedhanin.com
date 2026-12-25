@@ -1,15 +1,17 @@
 /* ==========================================================================
    SMG Seasonal Theme Sub-Module: Santa Claus & Reindeer Flying Animation
-   - Renders 8-frame (4x2) transparent sprite sheet sliced to exact cell bounds
-   - Smooth Cubic Bezier curved flight path in foreground over Hero content
-   - World-space Golden Pixie Dust & Magic Star Trail particle canvas
-   - Independent FPS leg cycle, reduced-motion, visibility pause & clean destroy
+   - Renders 8-frame (4x2) transparent WebP sprite sheet pre-baked to offscreen
+     frame canvases with cached aura (eliminates per-frame shadowBlur/decode)
+   - Time-based arc-length-uniform Cubic Bezier flight path (14s smooth glide)
+   - Pre-baked Pixie Dust & Star stamp particle system (zero per-frame gradients)
+   - Independent 12 FPS leg cycle, reduced-motion, visibility pause & clean destroy
    ========================================================================== */
 
 (function () {
   window.SMG_SANTA_ANIMATION = {
     create: function (heroEl, config, assetsBase, previewParams) {
       const sCfg = (config && config.santa) || {};
+      const SPRITE_PAD = 18;
       const state = {
         destroyed: false,
         rafId: null,
@@ -17,10 +19,12 @@
         isFlying: false,
         flightStartTs: 0,
         lastFrameTs: 0,
-        frameAccumulator: 0,
         currentFrame: 0,
         spriteLoaded: false,
         pendingFlight: false,
+        frameCanvases: null,
+        arcLut: null,
+        curveCache: null,
         canvas: null,
         ctx: null,
         particles: [],
@@ -36,22 +40,108 @@
       const FRAME_H = Math.floor((sCfg.spriteHeight || 560) / (sCfg.rows || 2));   // 280px
       const COLS = sCfg.cols || 4;
       const TOTAL_FRAMES = sCfg.totalFrames || 8;
-      const LEG_FPS = Math.max(1, sCfg.fps || 11);
-      const FLIGHT_DURATION = Math.max(2000, sCfg.flightDurationMs || 10000);
+      const LEG_FPS = Math.max(1, sCfg.fps || 12);
+      const FLIGHT_DURATION = Math.max(2000, sCfg.flightDurationMs || 14000);
       const REPEAT_INTERVAL = Math.max(FLIGHT_DURATION + 3000, sCfg.repeatIntervalMs || 45000);
 
       // Allow instant start in Local Preview only when ?santa=now is passed
       const isInstantPreview = previewParams && previewParams.get('santa') === 'now';
       const INITIAL_DELAY = isInstantPreview ? 350 : Math.max(0, sCfg.initialDelayMs || 3800);
 
-      // Preload sprite sheet only when Santa module is active
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      // Pre-bake 3 Pixie Dust glow orb stamps + 3 Star stamps once at init (zero shadowBlur/createRadialGradient in rAF)
+      const PALETTE = ['#fff8de', '#e8c87d', '#ffe9aa'];
+      const orbStamps = PALETTE.map(function (hex) {
+        const size = 32;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const cctx = c.getContext('2d');
+        const half = size / 2;
+        const grad = cctx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, '#fff9e6');
+        grad.addColorStop(0.32, hex);
+        grad.addColorStop(0.65, 'rgba(232, 200, 125, 0.22)');
+        grad.addColorStop(1, 'rgba(232, 200, 125, 0)');
+        cctx.fillStyle = grad;
+        cctx.fillRect(0, 0, size, size);
+        return c;
+      });
+
+      const starStamps = PALETTE.map(function (hex) {
+        const size = 36;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const cctx = c.getContext('2d');
+        const half = size / 2;
+        // Soft halo behind star (replaces per-frame shadowBlur)
+        const halo = cctx.createRadialGradient(half, half, 0, half, half, half);
+        halo.addColorStop(0, 'rgba(245, 212, 122, 0.55)');
+        halo.addColorStop(0.55, 'rgba(245, 212, 122, 0.14)');
+        halo.addColorStop(1, 'rgba(245, 212, 122, 0)');
+        cctx.fillStyle = halo;
+        cctx.fillRect(0, 0, size, size);
+
+        // Crisp 4-point star center
+        cctx.fillStyle = hex;
+        cctx.beginPath();
+        const outerR = 10.5;
+        const innerR = outerR * 0.26;
+        for (let i = 0; i < 4; i++) {
+          const aOuter = (i * Math.PI) / 2;
+          const aInner = aOuter + Math.PI / 4;
+          if (i === 0) cctx.moveTo(half + Math.cos(aOuter) * outerR, half + Math.sin(aOuter) * outerR);
+          else cctx.lineTo(half + Math.cos(aOuter) * outerR, half + Math.sin(aOuter) * outerR);
+          cctx.lineTo(half + Math.cos(aInner) * innerR, half + Math.sin(aInner) * innerR);
+        }
+        cctx.closePath();
+        cctx.fill();
+        return c;
+      });
+
+      function prebakeSpriteFrames(img) {
+        const list = [];
+        const cw = FRAME_W + SPRITE_PAD * 2;
+        const ch = FRAME_H + SPRITE_PAD * 2;
+        for (let f = 0; f < TOTAL_FRAMES; f++) {
+          const col = f % COLS;
+          const row = Math.floor(f / COLS);
+          const sx = col * FRAME_W;
+          const sy = row * FRAME_H;
+          const c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          const cctx = c.getContext('2d', { alpha: true });
+          cctx.shadowColor = 'rgba(232, 200, 125, 0.25)';
+          cctx.shadowBlur = 12;
+          cctx.drawImage(img, sx, sy, FRAME_W, FRAME_H, SPRITE_PAD, SPRITE_PAD, FRAME_W, FRAME_H);
+          list.push(c);
+        }
+        return list;
+      }
+
+      // Preload WebP sprite sheet only when Santa module is active
       const vQuery = (config && config.assetVersion) ? ('?v=' + encodeURIComponent(config.assetVersion)) : '';
       const spriteImg = new Image();
       spriteImg.decoding = 'async';
       spriteImg.onload = function () {
-        state.spriteLoaded = true;
-        if (state.pendingFlight && !state.destroyed && !state.isReducedMotion && !document.hidden && !state.isFlying) {
-          startFlight();
+        if (state.destroyed) return;
+        const finishLoad = function () {
+          if (state.destroyed) return;
+          state.frameCanvases = prebakeSpriteFrames(spriteImg);
+          state.spriteLoaded = true;
+          if (state.pendingFlight && !state.isReducedMotion && !document.hidden && !state.isFlying) {
+            startFlight();
+          }
+        };
+        if (typeof spriteImg.decode === 'function') {
+          spriteImg.decode().then(finishLoad, finishLoad);
+        } else {
+          finishLoad();
         }
       };
       spriteImg.src = assetsBase + (sCfg.spriteFile || 'santa-sleigh-sprite.webp') + vQuery;
@@ -66,24 +156,6 @@
       heroEl.appendChild(canvas);
       state.canvas = canvas;
       state.ctx = canvas.getContext('2d', { alpha: true });
-
-      function clamp(v, min, max) {
-        return Math.max(min, Math.min(max, v));
-      }
-
-      function updateCanvasSize() {
-        if (state.destroyed || !heroEl) return;
-        const rect = heroEl.getBoundingClientRect();
-        state.width = Math.max(1, rect.width);
-        state.height = Math.max(1, rect.height);
-        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-        canvas.width = Math.round(state.width * state.dpr);
-        canvas.height = Math.round(state.height * state.dpr);
-        if (state.ctx) {
-          state.ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
-        }
-      }
 
       function getDrawDimensions() {
         const w = state.width;
@@ -138,10 +210,64 @@
         return { x, y, dx, dy };
       }
 
+      function rebuildCurveLUT() {
+        const { drawW } = getDrawDimensions();
+        const curve = getFlightCurve(drawW);
+        const STEPS = 72;
+        const cum = new Float64Array(STEPS + 1);
+        let prev = evalCubicBezier(curve, 0);
+        cum[0] = 0;
+        for (let i = 1; i <= STEPS; i++) {
+          const pt = evalCubicBezier(curve, i / STEPS);
+          cum[i] = cum[i - 1] + Math.hypot(pt.x - prev.x, pt.y - prev.y);
+          prev = pt;
+        }
+        const totalLen = cum[STEPS] || 1;
+        for (let i = 0; i <= STEPS; i++) {
+          cum[i] /= totalLen;
+        }
+        state.curveCache = curve;
+        state.arcLut = cum;
+      }
+
+      function mapArcLengthToU(targetS) {
+        const lut = state.arcLut;
+        if (!lut) return targetS;
+        const s = clamp(targetS, 0, 1);
+        const steps = lut.length - 1;
+        let lo = 0;
+        let hi = steps;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (lut[mid] < s) lo = mid + 1;
+          else hi = mid;
+        }
+        const idx = Math.max(1, lo);
+        const s0 = lut[idx - 1];
+        const s1 = lut[idx];
+        const segFrac = s1 > s0 ? (s - s0) / (s1 - s0) : 0;
+        return ((idx - 1) + segFrac) / steps;
+      }
+
+      function updateCanvasSize() {
+        if (state.destroyed || !heroEl) return;
+        const rect = heroEl.getBoundingClientRect();
+        state.width = Math.max(1, rect.width);
+        state.height = Math.max(1, rect.height);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(state.width * state.dpr);
+        canvas.height = Math.round(state.height * state.dpr);
+        if (state.ctx) {
+          state.ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        }
+        rebuildCurveLUT();
+      }
+
       function getMaxParticles() {
         const density = clamp(sCfg.sparkleDensity || 1, 0.2, 2.0);
         const isLowPower = state.width <= 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-        return Math.round((isLowPower ? 85 : 190) * density);
+        return Math.round((isLowPower ? 75 : 155) * density);
       }
 
       function spawnPixieParticles(cx, cy, angle, drawW, drawH, dt) {
@@ -150,23 +276,19 @@
 
         const isMobile = state.width <= 768;
         const density = clamp(sCfg.sparkleDensity || 1, 0.2, 2.0);
-        // Scale emission smoothly with frame delta so trail density stays consistent across refresh rates
-        const frameScale = clamp(dt / 16.67, 0.8, 3.5);
-        const count = Math.min(10, Math.max(1, Math.round((isMobile ? 2.2 : 3.4) * density * frameScale)));
+        const frameScale = clamp(dt / 16.67, 0.7, 3.0);
+        const count = Math.min(8, Math.max(1, Math.round((isMobile ? 2.0 : 3.0) * density * frameScale)));
 
         const cosA = Math.cos(angle);
         const sinA = Math.sin(angle);
 
-        // Local emitter anchor zones: reindeer hooves, sleigh runners, sleigh back
         const emitters = [
-          { lx: 0.36 * drawW, ly: 0.21 * drawH }, // Lead reindeer hooves
-          { lx: 0.20 * drawW, ly: 0.23 * drawH }, // Middle reindeer hooves
-          { lx: 0.05 * drawW, ly: 0.24 * drawH }, // Rear reindeer hooves
-          { lx: -0.22 * drawW, ly: 0.28 * drawH }, // Under sleigh runners
-          { lx: -0.40 * drawW, ly: 0.02 * drawH }  // Behind sleigh / gift sack
+          { lx: 0.36 * drawW, ly: 0.21 * drawH },
+          { lx: 0.20 * drawW, ly: 0.23 * drawH },
+          { lx: 0.05 * drawW, ly: 0.24 * drawH },
+          { lx: -0.22 * drawW, ly: 0.28 * drawH },
+          { lx: -0.40 * drawW, ly: 0.02 * drawH }
         ];
-
-        const colors = ['#fff8de', '#e8c87d', '#f5d98c', '#d8b25c', '#ffe9aa'];
 
         for (let i = 0; i < count; i++) {
           if (state.particles.length >= maxP) break;
@@ -192,28 +314,10 @@
             alpha: 0.65 + Math.random() * 0.35,
             twinkleSpeed: 0.008 + Math.random() * 0.014,
             phase: Math.random() * Math.PI * 2,
-            color: colors[Math.floor(Math.random() * colors.length)],
+            colorIdx: Math.floor(Math.random() * PALETTE.length),
             isStar
           });
         }
-      }
-
-      function drawFourPointStar(ctx, x, y, radius, rotation) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rotation);
-        ctx.beginPath();
-        const inner = radius * 0.26;
-        for (let i = 0; i < 4; i++) {
-          const aOuter = (i * Math.PI) / 2;
-          const aInner = aOuter + Math.PI / 4;
-          if (i === 0) ctx.moveTo(Math.cos(aOuter) * radius, Math.sin(aOuter) * radius);
-          else ctx.lineTo(Math.cos(aOuter) * radius, Math.sin(aOuter) * radius);
-          ctx.lineTo(Math.cos(aInner) * inner, Math.sin(aInner) * inner);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
       }
 
       function updateAndDrawParticles(ctx, dt) {
@@ -221,19 +325,25 @@
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
 
+        const step = dt / 16.67;
+        const drag = Math.pow(0.992, step);
+
         for (let i = state.particles.length - 1; i >= 0; i--) {
           const p = state.particles[i];
           p.age += dt;
           if (p.age >= p.life) {
-            state.particles.splice(i, 1);
+            // Swap-and-pop O(1) removal instead of splice shifting
+            const last = state.particles.pop();
+            if (i < state.particles.length) {
+              state.particles[i] = last;
+            }
             continue;
           }
 
-          const step = dt / 16.67;
           p.x += p.vx * step;
           p.y += p.vy * step;
           p.vy += p.gravity * step;
-          p.vx *= 0.992;
+          p.vx *= drag;
 
           const progress = p.age / p.life;
           const fade = progress < 0.15 ? progress / 0.15 : 1 - Math.pow((progress - 0.15) / 0.85, 1.4);
@@ -241,24 +351,21 @@
           const alpha = clamp(p.alpha * fade * twinkle, 0, 1);
           if (alpha <= 0.01) continue;
 
+          ctx.globalAlpha = alpha;
           if (p.isStar) {
-            ctx.globalAlpha = alpha;
-            ctx.fillStyle = p.color;
-            ctx.shadowColor = '#f5d47a';
-            ctx.shadowBlur = 8;
-            drawFourPointStar(ctx, p.x, p.y, p.size * (0.9 + 0.25 * twinkle), p.phase + p.age * 0.0012);
+            const stamp = starStamps[p.colorIdx];
+            const scale = (p.size * (0.9 + 0.25 * twinkle)) / 10.5;
+            const drawSz = stamp.width * scale;
+            const halfSz = drawSz * 0.5;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.phase + p.age * 0.0012);
+            ctx.drawImage(stamp, -halfSz, -halfSz, drawSz, drawSz);
+            ctx.restore();
           } else {
-            ctx.globalAlpha = alpha;
-            ctx.shadowBlur = 0;
-            const r = p.size * (1 + progress * 0.45);
-            const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4);
-            grad.addColorStop(0, '#fff9e6');
-            grad.addColorStop(0.35, p.color);
-            grad.addColorStop(1, 'rgba(232, 200, 125, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, r * 2.4, 0, Math.PI * 2);
-            ctx.fill();
+            const r = p.size * (1 + progress * 0.45) * 2.4;
+            const d = r * 2;
+            ctx.drawImage(orbStamps[p.colorIdx], p.x - r, p.y - r, d, d);
           }
         }
         ctx.restore();
@@ -286,9 +393,9 @@
         state.isFlying = true;
         state.flightStartTs = performance.now();
         state.lastFrameTs = state.flightStartTs;
-        state.frameAccumulator = 0;
         state.currentFrame = 0;
-        state.currentPitch = -0.14;
+        const curve = state.curveCache || getFlightCurve(getDrawDimensions().drawW);
+        state.currentPitch = clamp(Math.atan2(curve.p1.y - curve.p0.y, curve.p1.x - curve.p0.x), -0.36, 0.12);
         ensureLoopRunning();
       }
 
@@ -303,7 +410,7 @@
         state.rafId = null;
         if (state.destroyed || document.hidden || state.isReducedMotion) return;
 
-        const dt = Math.min(now - state.lastFrameTs, 120);
+        const dt = clamp(now - state.lastFrameTs, 0.5, 100);
         state.lastFrameTs = now;
 
         const ctx = state.ctx;
@@ -311,51 +418,56 @@
         ctx.clearRect(0, 0, state.width, state.height);
 
         if (state.isFlying) {
-          const elapsed = now - state.flightStartTs;
+          const elapsed = Math.max(0, now - state.flightStartTs);
           const t = clamp(elapsed / FLIGHT_DURATION, 0, 1);
 
-          // Advance 8-frame leg cycle at exact independent FPS (10-12 FPS)
+          // Advance 8-frame leg cycle at exact time-based 12 FPS (no frame drift)
           state.currentFrame = Math.floor((elapsed * LEG_FPS) / 1000) % TOTAL_FRAMES;
 
-          // Smooth blended progress along cubic Bezier flight curve
+          // Uniform arc-length travel along curve with subtle 5% entry/exit feathering
           const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-          const u = 0.16 * ease + 0.84 * t;
+          const s = 0.05 * ease + 0.95 * t;
+          const u = mapArcLengthToU(s);
 
           const { drawW, drawH } = getDrawDimensions();
-          const curve = getFlightCurve(drawW);
+          const curve = state.curveCache || getFlightCurve(drawW);
           const pos = evalCubicBezier(curve, u);
 
-          // Gentle mid-air floating undulation + smooth pitch clamping
+          // Gentle mid-air floating undulation + time-based pitch smoothing
           const waveAmp = state.width <= 768 ? 3.5 : 6.0;
           const bobY = Math.sin(elapsed * 0.0042) * waveAmp;
           const rawPitch = Math.atan2(pos.dy, pos.dx);
           const targetPitch = clamp(rawPitch, -0.36, 0.12) + Math.sin(elapsed * 0.0065) * 0.022;
-          state.currentPitch += (targetPitch - state.currentPitch) * 0.14;
+          const pitchAlpha = 1 - Math.exp(-9.0 * (dt / 1000));
+          state.currentPitch += (targetPitch - state.currentPitch) * pitchAlpha;
 
           const drawX = pos.x;
           const drawY = pos.y + bobY;
 
-          // Emit golden pixie dust only while sleigh is near/inside visible sky
           if (t < 0.98) {
             spawnPixieParticles(drawX, drawY, state.currentPitch, drawW, drawH, dt);
           }
 
-          // Draw trailing particles behind/around the sleigh
           updateAndDrawParticles(ctx, dt);
 
-          // Draw active single sprite frame clipped cleanly to cell dimensions
-          if (state.spriteLoaded) {
-            const col = state.currentFrame % COLS;
-            const row = Math.floor(state.currentFrame / COLS);
-            const sx = col * FRAME_W;
-            const sy = row * FRAME_H;
+          // Draw pre-baked offscreen frame canvas (includes aura, zero per-frame shadowBlur)
+          if (state.spriteLoaded && state.frameCanvases) {
+            const frameCanvas = state.frameCanvases[state.currentFrame];
+            const scaleX = drawW / FRAME_W;
+            const scaleY = drawH / FRAME_H;
+            const padW = SPRITE_PAD * scaleX;
+            const padH = SPRITE_PAD * scaleY;
 
             ctx.save();
             ctx.translate(drawX, drawY);
             ctx.rotate(state.currentPitch);
-            ctx.shadowColor = 'rgba(232, 200, 125, 0.25)';
-            ctx.shadowBlur = 12;
-            ctx.drawImage(spriteImg, sx, sy, FRAME_W, FRAME_H, -drawW / 2, -drawH / 2, drawW, drawH);
+            ctx.drawImage(
+              frameCanvas,
+              -drawW / 2 - padW,
+              -drawH / 2 - padH,
+              drawW + padW * 2,
+              drawH + padH * 2
+            );
             ctx.restore();
           }
 
@@ -364,7 +476,6 @@
             scheduleNextFlight(REPEAT_INTERVAL);
           }
         } else {
-          // Continue fading remaining trail sparkles after Santa exits off-screen
           updateAndDrawParticles(ctx, dt);
         }
 
@@ -382,7 +493,6 @@
           clearTimeout(state.scheduleTimerId);
         } else if (!state.isReducedMotion && !state.destroyed) {
           if (state.isFlying) {
-            // Adjust start time so flight doesn't teleport after tab switch
             state.flightStartTs = performance.now() - Math.min(FLIGHT_DURATION * 0.5, performance.now() - state.lastFrameTs);
             ensureLoopRunning();
           } else {
@@ -423,7 +533,6 @@
         scheduleNextFlight(INITIAL_DELAY);
       }
 
-      // Return clean controller for instant teardown / debug inspection
       return {
         triggerNow: startFlight,
         getState: function () {
@@ -452,6 +561,9 @@
             state.reducedMotionQuery.removeEventListener('change', onReducedMotionChange);
           }
           state.particles.length = 0;
+          state.frameCanvases = null;
+          state.arcLut = null;
+          state.curveCache = null;
           if (state.canvas && state.canvas.parentNode) {
             state.canvas.parentNode.removeChild(state.canvas);
           }

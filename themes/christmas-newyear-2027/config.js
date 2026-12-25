@@ -19,7 +19,7 @@
 
     // Base directory of this module (relative to index.html)
     basePath: 'themes/christmas-newyear-2027',
-    assetVersion: '20261224-webp',
+    assetVersion: '20261225-smooth',
 
     // Santa Claus & Reindeer Flying Animation (sub-feature; obeys master theme flag first)
     santa: {
@@ -34,8 +34,8 @@
       rows: 2,
       totalFrames: 8,
 
-      // Reindeer leg cycle speed (independent of flight speed)
-      fps: 11,
+      // Reindeer leg cycle speed (exact divisor of 60Hz/120Hz displays for zero cadence judder)
+      fps: 12,
 
       // Flight timing & loop (milliseconds)
       initialDelayMs: 3800,    // First flight ~3-5s after page load
